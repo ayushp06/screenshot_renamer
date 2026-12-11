@@ -1,0 +1,13 @@
+[Unit]
+Description=Screenshot Renamer
+After=network.target
+
+[Service]
+Type=simple
+# Replace BOTH paths with absolute paths. Keep quotes for spaces.
+ExecStart="/ABSOLUTE/PATH/.venv/bin/screenshot-renamer" --config "/ABSOLUTE/PATH/config.toml" watch
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

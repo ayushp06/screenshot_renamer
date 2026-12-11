@@ -1,0 +1,239 @@
+# Screenshot Renamer
+
+Keep your OS screenshot shortcut. This Python 3.11+ CLI watches explicitly chosen
+folders and renames newly saved images using Ollama vision. Existing files are
+not scanned. Clipboard-only captures are outside this version's scope.
+
+A capture might become
+`2026-12-10_aersp-313-orbital-plane-change-diagram.png`.
+The date is your local date at first observation, not inference completion.
+The original extension and image bytes are preserved.
+
+## Install and try manually
+
+Clone this repo, then on Linux/macOS:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[test]'
+cp config.example.toml config.toml
+# Edit config.toml: use your confirmed absolute screenshot directory.
+.venv/bin/screenshot-renamer --config "/absolute/path/config.toml" doctor
+.venv/bin/screenshot-renamer --config "/absolute/path/config.toml" rename-one "/absolute/path/sample.png" --dry-run
+.venv/bin/screenshot-renamer --config "/absolute/path/config.toml" watch --dry-run
+```
+
+On Windows PowerShell:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+Copy-Item config.example.toml config.toml
+# Edit config.toml before continuing.
+.\.venv\Scripts\screenshot-renamer.exe --config "C:\absolute\config.toml" doctor
+.\.venv\Scripts\screenshot-renamer.exe --config "C:\absolute\config.toml" rename-one "C:\absolute\sample.png" --dry-run
+.\.venv\Scripts\screenshot-renamer.exe --config "C:\absolute\config.toml" watch --dry-run
+```
+
+Save a new test screenshot with your usual shortcut while the dry-run watcher is
+running. It prints only the proposed basename and changes nothing. Ctrl+C stops
+it. Dry-run still sends a resized image to the configured provider, including the
+cloud provider if explicitly opted in. Preview names can reveal visible content;
+do not redirect dry-run output to shared logs.
+
+When satisfied, use `watch` without `--dry-run`. `rename-one PATH` always previews
+unless you supply `--apply`; `--apply` and `--dry-run` are mutually exclusive.
+All commands require `--config` **before** the subcommand.
+
+## Confirm the screenshot folder first
+
+Do not point this at your entire home or Pictures directory. Save a test capture,
+locate it in your file manager, and configure its exact parent folder. The app
+never chooses a folder automatically and does not watch subdirectories.
+
+- **Linux:** use your desktop's screenshot UI/preferences to inspect its save
+  location. GNOME, KDE, custom shortcuts and tools such as Flameshot can differ.
+  Take a capture with the normal shortcut and confirm the actual saved file.
+- **Windows:** Win+PrtScn commonly saves to a Screenshots subfolder of Pictures.
+  Snipping Tool and OneDrive settings can change the location or saving behavior.
+  Open the saved capture in Explorer and copy its actual folder path.
+- **macOS:** open the screenshot toolbar with Shift+Command+5 and inspect
+  Options → Save to. Confirm with a saved capture in Finder. A clipboard
+  destination must be changed to a disk destination for this app to see it.
+
+Use TOML literal strings for Windows paths, e.g.
+`directories = ['C:\Users\you\OneDrive\Pictures\Screenshots']`,
+or forward slashes. Configure multiple absolute folders in the array.
+`patterns = []` accepts all supported extensions; glob filters such as
+`["Screenshot*.png", "Screen Shot*.png"]` are case-sensitive and apply to basenames.
+Adjust filters to your desktop's language and capture tool.
+
+## Ollama and OCR
+
+Download and install [Ollama for your OS](https://ollama.com/download), following
+the [official quickstart](https://docs.ollama.com/quickstart).
+Open the Ollama application or run `ollama serve` if a server is not already
+running. Pull a **local vision-capable** model, for example:
+
+```sh
+ollama pull llama3.2-vision:11b
+ollama list
+curl http://127.0.0.1:11434/api/tags
+```
+
+Set `model` to the exact installed name and `endpoint` to the Ollama server base
+URL. Model memory requirements vary; choose a vision model your machine can run.
+The app uses Ollama's [image chat API](https://docs.ollama.com/capabilities/vision)
+and [installed-model listing](https://docs.ollama.com/api/tags). Doctor checks
+connectivity and installed name; it does not prove vision support. Test an actual
+image with `rename-one --dry-run` to check that.
+
+Optional OCR: install Tesseract separately with your OS package manager or a
+trusted installer, ensure `tesseract --version` works, then set `ocr = true`.
+No Python OCR dependency is required. Missing or failed Tesseract produces a
+generic warning and vision still runs. OCR uses the resized copy and default
+installed language; extracted text is bounded and never logged.
+
+## Optional cloud provider
+
+There is no automatic fallback. To use an OpenAI-compatible image Chat
+Completions endpoint, explicitly set:
+
+```toml
+provider = "openai"
+cloud_opt_in = true
+endpoint = "https://api.openai.com/v1"
+model = "YOUR_VISION_MODEL"
+api_key_env = "OPENAI_API_KEY"
+```
+
+Set that environment variable in the **background process's** environment;
+do not put the key in TOML, command arguments, startup templates, or Git.
+This sends the resized screenshot and optional OCR text to the configured service.
+Provider compatibility, cost and retention are your service's responsibility.
+Ollama defaults to loopback; configuring a remote Ollama endpoint sends data
+there. Use local model names, not Ollama cloud-backed models, for local processing.
+
+## Background startup (only after manual dry-run verification)
+
+These templates are **not installed by the app**. Replace every placeholder with
+an absolute executable/config path; an activated venv and interactive shell are
+never needed. Keep the venv in a permanent location and recreate startup entries
+if it moves. Do not run multiple watchers on the same folders.
+
+Background jobs may start before Ollama. Inference failures leave captures
+unchanged and are not retried automatically. Start Ollama at sign-in too if
+needed. Run `doctor` as the same user with the same executable, config and
+environment as the job. Check loopback connectivity, model installation, folder
+permissions, firewall rules and service logs if manual execution works but the
+job fails. Shell environment exports do not necessarily reach startup jobs.
+
+### Linux: systemd user service
+
+Copy `startup/screenshot-renamer.service` to
+`~/.config/systemd/user/screenshot-renamer.service` (create the directory first).
+Edit its two absolute paths. systemd interprets percent signs as specifiers;
+escape a literal percent in paths as `%%`. Then:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now screenshot-renamer.service
+systemctl --user status screenshot-renamer.service
+journalctl --user -u screenshot-renamer.service -f
+```
+
+This runs as your user, not root. Removal:
+
+```sh
+systemctl --user disable --now screenshot-renamer.service
+rm ~/.config/systemd/user/screenshot-renamer.service
+systemctl --user daemon-reload
+```
+
+### Windows: Task Scheduler at user sign-in
+
+In PowerShell, from this repo:
+
+```powershell
+.\startup\register-task.ps1 -Executable "C:\absolute\.venv\Scripts\screenshot-renamer.exe" -Config "C:\absolute\config.toml"
+Start-ScheduledTask -TaskName ScreenshotRenamer
+Get-ScheduledTaskInfo -TaskName ScreenshotRenamer
+```
+
+The script registers a limited, interactive task for the current user, allows
+battery operation, and disables Task Scheduler's execution time limit. It does
+not start the task immediately. Use Task Scheduler History and Last Run Result
+to diagnose startup; run the same command in a terminal for application logs.
+If local script execution is restricted, review the script and use your
+organization's approved PowerShell policy. Removal:
+
+```powershell
+.\startup\remove-task.ps1
+```
+
+### macOS: per-user LaunchAgent
+
+Copy `startup/com.screenshot-renamer.plist` to
+`~/Library/LaunchAgents/com.screenshot-renamer.plist`.
+Replace the executable, config and both log paths with absolute paths (no `~`).
+XML-escape special characters such as `&` in paths. Then:
+
+```sh
+plutil -lint ~/Library/LaunchAgents/com.screenshot-renamer.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.screenshot-renamer.plist
+launchctl print gui/$(id -u)/com.screenshot-renamer
+```
+
+Read the configured stderr log. macOS may require Files and Folders permissions
+for the background executable to access the chosen screenshot directory.
+Removal:
+
+```sh
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.screenshot-renamer.plist
+rm ~/Library/LaunchAgents/com.screenshot-renamer.plist
+```
+
+## File safety and limits
+
+- Only create/move events after watcher start are accepted. Existing images and
+  modification-only events are ignored. Duplicate events are coalesced.
+- A single worker drains a bounded queue; a full queue drops new work with a
+  generic warning and leaves the file intact. Failed work is not auto-retried.
+- Size, modification time and identity must stay stable for `settle_seconds`,
+  and Pillow must decode the file before inference. A second identity check
+  rejects changes during inference. No filesystem watcher can prove that a
+  writer will never resume after a long pause; increase the settle interval for
+  slow or network-synced captures. Use local screenshot folders where possible.
+- Resizing occurs only in memory. Model output is treated as data; paths,
+  traversal, control characters, empty and Windows device names are rejected.
+  Remaining punctuation becomes hyphens; stems use ASCII and a 100-character cap.
+  Conservative component and Windows legacy path budgets apply on every OS.
+- Collisions use `-2`, `-3`, etc., with an exclusive operation. Windows uses
+  no-replace rename. POSIX uses atomic exclusive hard-link creation followed by
+  source unlink. If hard links are unsupported (e.g. some mounted filesystems),
+  the original remains. There is no unsafe overwrite fallback.
+- POSIX link/unlink is not a single atomic move: a crash or unlink failure may
+  leave both names pointing to the same bytes. The app retains both rather than
+  risking data loss. Do not have another program edit/replace captures while
+  they are being renamed. Symlinks and non-regular files are rejected.
+- Own destinations are suppressed before the operation; recent identities are
+  cached with a bounded 4096-entry limit. Very delayed duplicate events after
+  cache eviction can be processed again.
+- Ordinary logs contain status and exception types, never filenames, images,
+  OCR text, provider responses or keys. Explicit preview output contains names.
+  Visible instructions are marked untrusted in prompts, and responses must
+  pass filename validation; model descriptions can still be inaccurate.
+
+## Tests
+
+```sh
+python -m pip install -e '.[test]'
+python -m pytest -q
+```
+
+Tests use a fake vision provider: no Ollama, Tesseract, API keys or real screenshot
+folders are needed. They include a live watchdog integration test for exactly
+one rename with identical bytes, collisions including a racing destination,
+partial writes, duplicate events, filtering, dry-run and provider failure.
+GitHub Actions runs on Ubuntu, Windows and macOS with Python 3.11 and 3.14.
+Startup templates still require manual verification on each target machine.
