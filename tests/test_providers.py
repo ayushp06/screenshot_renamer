@@ -1,7 +1,6 @@
 import base64
 from io import BytesIO
 import json
-from urllib.error import HTTPError
 
 import pytest
 

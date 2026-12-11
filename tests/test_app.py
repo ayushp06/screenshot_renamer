@@ -300,7 +300,7 @@ def test_native_history_suppression(config):
     watcher = Watcher(config, Fake())
     emitter = SimpleNamespace(suppress_history=False)
     class ObserverStub:
-        emitters = {emitter} if False else [emitter]
+        emitters = [emitter]
         def schedule(self, *args, **kwargs):
             pass
         def start(self):
