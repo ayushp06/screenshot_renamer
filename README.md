@@ -2,7 +2,7 @@
 
 Keep your OS screenshot shortcut. This Python 3.11+ CLI watches explicitly chosen
 folders and renames newly saved images using Ollama vision. Existing files are
-not scanned. Clipboard-only captures are outside this version's scope.
+not renamed. Clipboard-only captures are outside this version's scope.
 
 A capture might become
 `2026-12-10_aersp-313-orbital-plane-change-diagram.png`.
