@@ -312,3 +312,33 @@ def test_native_history_suppression(config):
     watcher.observer = ObserverStub()
     watcher.start()
     watcher.close()
+
+
+def test_idle_worker_stops_without_polling(config):
+    watcher = Watcher(config, Fake()).start()
+    watcher.close()
+    assert not watcher.worker.is_alive()
+
+
+def test_watch_sigterm_is_graceful(tmp_path):
+    import os
+    import signal
+    import subprocess
+    import sys
+    if os.name == "nt":
+        pytest.skip("Windows process termination does not deliver POSIX SIGTERM")
+    config = tmp_path / "settings.toml"
+    config.write_text(f"directories = ['{tmp_path.as_posix()}']\n")
+    log = tmp_path / "watch.log"
+    with log.open("w") as output:
+        child = subprocess.Popen([sys.executable, "-m", "screenshot_renamer.cli",
+                                  "--config", str(config), "watch"],
+                                 stdout=output, stderr=output)
+    try:
+        wait_until(lambda: "Watching configured folders" in log.read_text())
+        child.send_signal(signal.SIGTERM)
+        assert child.wait(timeout=5) == 0
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()

@@ -113,6 +113,10 @@ OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_CONTEXT_LENGTH=4096 "$HOME/
 ```
 
 In another terminal, pull the model and run the app's manual checks above.
+Each naming request unloads its model when done, freeing model GPU/RAM between
+captures. This trades a model reload on the next capture for lower idle usage.
+The watcher waits on filesystem events and a blocking work queue; it does not
+repeatedly scan directories. Inference uses one worker and at most 64 output tokens.
 The 4096-token context limits memory usage for this short naming task.
 Stopping or rebooting the computer stops this manually started server; run the
 same server command again before using the renamer. This does not enable
@@ -173,6 +177,39 @@ systemctl --user disable --now screenshot-renamer.service
 rm ~/.config/systemd/user/screenshot-renamer.service
 systemctl --user daemon-reload
 ```
+
+### Linux: start Ollama automatically, including before login
+
+Copy `startup/ollama.service` to `~/.config/systemd/user/ollama.service` and
+replace its executable placeholder with an absolute path. The template binds
+only to localhost, disables Ollama cloud features, uses a 4096-token context,
+allows one loaded model/parallel request, and unloads idle models immediately.
+Stop any manually started `ollama serve` first so the port is free.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now ollama.service
+loginctl enable-linger "$USER"
+systemctl --user is-active ollama.service screenshot-renamer.service
+systemctl --user is-enabled ollama.service screenshot-renamer.service
+```
+
+Linger starts your user services at boot and keeps them running after logout.
+It may require administrator authorization depending on the system. An encrypted
+home that is unavailable until login can prevent pre-login startup. Both
+services resume normal operation after wake; a sleeping or powered-off computer
+cannot process captures. Neither service preloads the vision model.
+
+Check logs with `journalctl --user -u ollama.service`. To remove Ollama startup:
+
+```sh
+systemctl --user disable --now ollama.service
+rm ~/.config/systemd/user/ollama.service
+systemctl --user daemon-reload
+```
+
+If you enabled linger only for this app and no longer need any user services
+after logout, undo it with `loginctl disable-linger "$USER"`.
 
 ### Windows: Task Scheduler at user sign-in
 

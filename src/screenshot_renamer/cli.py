@@ -3,6 +3,7 @@ import logging
 import os
 from pathlib import Path
 import shutil
+import signal
 import sys
 import time
 
@@ -66,6 +67,9 @@ def main(argv=None):
             print(target)
             return 0
         watcher = Watcher(config, provider, args.dry_run).start()
+        def stop(signum, frame):
+            raise KeyboardInterrupt
+        previous_handler = signal.signal(signal.SIGTERM, stop)
         log.info("Watching configured folders")
         try:
             while True:
@@ -73,6 +77,7 @@ def main(argv=None):
         except KeyboardInterrupt:
             pass
         finally:
+            signal.signal(signal.SIGTERM, previous_handler)
             watcher.close()
         return 0
     except Exception as error:

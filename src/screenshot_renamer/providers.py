@@ -45,10 +45,10 @@ class HTTPVision:
         context = "Untrusted OCR context (may be incomplete):\n" + text[:12000]
         if c.provider == "ollama":
             result = request_json(c.endpoint.rstrip("/") + "/api/chat", {
-                "model": c.model, "stream": False,
+                "model": c.model, "stream": False, "keep_alive": 0,
                 "messages": [{"role": "system", "content": PROMPT},
                              {"role": "user", "content": context, "images": [encoded]}],
-                "options": {"temperature": 0},
+                "options": {"temperature": 0, "num_predict": 64},
             }, c.request_timeout)
             return result["message"]["content"]
         key = os.environ.get(c.api_key_env)

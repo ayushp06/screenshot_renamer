@@ -2,7 +2,7 @@ from datetime import date
 from fnmatch import fnmatch
 import logging
 from pathlib import Path
-from queue import Queue, Empty, Full
+from queue import Queue, Full
 from threading import Event, Lock, Thread
 import time
 
@@ -61,10 +61,11 @@ class Watcher(FileSystemEventHandler):
 
     def _work(self):
         while not self.stop_event.is_set():
-            try:
-                path, observed = self.queue.get(timeout=0.1)
-            except Empty:
-                continue
+            item = self.queue.get()
+            if item is None:
+                self.queue.task_done()
+                break
+            path, observed = item
             try:
                 target = process(path, self.config, self.provider, observed, self.dry_run, self._suppress)
                 log.info("Preview ready" if self.dry_run else "Screenshot renamed")
@@ -107,4 +108,8 @@ class Watcher(FileSystemEventHandler):
         self.observer.stop()
         self.observer.join()
         self.stop_event.set()
+        try:
+            self.queue.put_nowait(None)
+        except Full:
+            pass
         self.worker.join(timeout=self.config.request_timeout + self.config.file_timeout + 35)

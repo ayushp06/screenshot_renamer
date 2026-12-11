@@ -20,6 +20,8 @@ def test_ollama_request(monkeypatch):
     url, payload, timeout, key = calls[0]
     assert url == "http://127.0.0.1:11434/api/chat"
     assert payload["stream"] is False
+    assert payload["keep_alive"] == 0
+    assert payload["options"]["num_predict"] == 64
     assert payload["messages"][0]["content"] == PROMPT
     assert "untrusted" in PROMPT
     assert base64.b64decode(payload["messages"][1]["images"][0]) == b"image bytes"
