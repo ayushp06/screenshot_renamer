@@ -4,16 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "screenshot-renamer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Rename newly saved screenshots with a local vision model"
 requires-python = ">=3.11"
-dependencies = ["watchdog>=4", "Pillow>=10"]
+dependencies = ["watchdog>=4", "Pillow>=10.1"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "certifi>=2025.1.31"]
+bundle = ["pyinstaller>=6.16", "zstandard>=0.23", "certifi>=2025.1.31"]
 
 [project.scripts]
-screenshot-renamer = "screenshot_renamer.cli:main"
+screenshot-renamer = "screenshot_renamer.bootstrap:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,5 @@
+include config.example.toml
+include RELEASE_NOTES.md
+recursive-include startup *
+recursive-include packaging *.py *.md *.txt
+recursive-include docs *.md
