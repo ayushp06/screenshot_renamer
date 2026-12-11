@@ -261,3 +261,35 @@ def test_missing_ocr_is_optional(monkeypatch, caplog):
     from screenshot_renamer.core import ocr_text
     monkeypatch.setattr("screenshot_renamer.core.shutil.which", lambda name: None)
     assert ocr_text(Image.new("RGB", (10, 10))) == ""
+
+
+def test_unsupported_safe_move_leaves_source(tmp_path, config, monkeypatch):
+    source = tmp_path / "Screenshot.png"
+    raw = save(source)
+    def unsupported(*args, **kwargs):
+        raise OSError("filesystem does not support safe move")
+    monkeypatch.setattr("screenshot_renamer.core.move_no_replace", unsupported)
+    with pytest.raises(OSError):
+        process(source, config, Fake(), dry_run=False)
+    assert source.read_bytes() == raw
+
+
+def test_resized_copy_preserves_large_original(tmp_path, config):
+    source = tmp_path / "Screenshot.png"
+    Image.new("RGB", (3000, 1500), "green").save(source)
+    raw = source.read_bytes()
+    result = process(source, config, Fake(), dry_run=False)
+    assert result.read_bytes() == raw
+
+
+def test_symlink_rejected(tmp_path, config):
+    source = tmp_path / "real.png"
+    save(source)
+    link = tmp_path / "link.png"
+    try:
+        link.symlink_to(source)
+    except OSError:
+        pytest.skip("symlink privileges unavailable")
+    with pytest.raises(ValueError):
+        process(link, config, Fake(), dry_run=False)
+    assert source.exists()
