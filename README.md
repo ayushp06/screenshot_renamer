@@ -94,6 +94,30 @@ No Python OCR dependency is required. Missing or failed Tesseract produces a
 generic warning and vision still runs. OCR uses the resized copy and default
 installed language; extracted text is bounded and never logged.
 
+### Linux installation without sudo or startup services
+
+You can extract the official Linux package under your own account. On x86-64:
+
+```sh
+mkdir -p "$HOME/.local/share/ollama-runtime" "$HOME/.local/bin"
+curl -fL --retry 3 -o "$HOME/.local/share/ollama-runtime/package.tar.zst" https://ollama.com/download/ollama-linux-amd64.tar.zst
+tar --zstd -xf "$HOME/.local/share/ollama-runtime/package.tar.zst" -C "$HOME/.local/share/ollama-runtime"
+ln -s "$HOME/.local/share/ollama-runtime/bin/ollama" "$HOME/.local/bin/ollama"
+```
+
+This needs `zstd` and does not register a system service. Keep the extracted
+`bin` and `lib` folders together. Start a local-only server in one terminal:
+
+```sh
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_CONTEXT_LENGTH=4096 "$HOME/.local/bin/ollama" serve
+```
+
+In another terminal, pull the model and run the app's manual checks above.
+The 4096-token context limits memory usage for this short naming task.
+Stopping or rebooting the computer stops this manually started server; run the
+same server command again before using the renamer. This does not enable
+either Ollama or the screenshot watcher at sign-in.
+
 ## Optional cloud provider
 
 There is no automatic fallback. To use an OpenAI-compatible image Chat
