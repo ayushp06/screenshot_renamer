@@ -76,7 +76,7 @@ Open the Ollama application or run `ollama serve` if a server is not already
 running. Pull a **local vision-capable** model, for example:
 
 ```sh
-ollama pull llama3.2-vision:11b
+ollama pull gemma3:4b
 ollama list
 curl http://127.0.0.1:11434/api/tags
 ```
@@ -247,6 +247,18 @@ rm ~/Library/LaunchAgents/com.screenshot-renamer.plist
   OCR text, provider responses or keys. Explicit preview output contains names.
   Visible instructions are marked untrusted in prompts, and responses must
   pass filename validation; model descriptions can still be inaccurate.
+
+## Verified local Ollama setup
+
+The app was verified with Ollama 0.40.21 and `gemma3:4b` on Linux with an
+RTX 4060 Laptop GPU (8 GB VRAM), using a 4096-token context. A generated MATLAB
+error image produced `orbit-index-out-of-bounds`. Dry-run preserved the source,
+and the live watcher made exactly one inference and one byte-identical rename
+in a temporary folder. The first cold request took about 58 seconds.
+
+The earlier `llama3.2-vision:11b` example failed to load on this Ollama release
+with `unknown model architecture: mllama`; the default and examples now use the
+verified Gemma model. This is a configuration choice, not an automatic fallback.
 
 ## Tests
 

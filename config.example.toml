@@ -3,7 +3,7 @@ directories = ["/absolute/path/to/Screenshots"]
 # Optional basename glob filters; [] accepts all supported image names.
 patterns = ["Screenshot*.png", "Screen Shot*.png"]
 provider = "ollama"
-model = "llama3.2-vision:11b"
+model = "gemma3:4b"
 endpoint = "http://127.0.0.1:11434"
 ocr = false
 max_dimension = 1280

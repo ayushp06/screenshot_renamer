@@ -10,7 +10,7 @@ class Config:
     directories: list[Path] = field(default_factory=list)
     patterns: list[str] = field(default_factory=list)
     provider: str = "ollama"
-    model: str = "llama3.2-vision:11b"
+    model: str = "gemma3:4b"
     endpoint: str = "http://127.0.0.1:11434"
     cloud_opt_in: bool = False
     api_key_env: str = "OPENAI_API_KEY"
