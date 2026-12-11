@@ -68,6 +68,31 @@ or forward slashes. Configure multiple absolute folders in the array.
 `["Screenshot*.png", "Screen Shot*.png"]` are case-sensitive and apply to basenames.
 Adjust filters to your desktop's language and capture tool.
 
+### Opt in to common save locations
+
+To cover the usual save locations without recursive monitoring, explicitly list
+Pictures, Desktop, Downloads, Documents and your desktop's screenshot subfolder.
+For example (replace the paths with your own existing absolute folders):
+
+```toml
+directories = [
+  "/absolute/path/Pictures",
+  "/absolute/path/Desktop",
+  "/absolute/path/Downloads",
+  "/absolute/path/Documents",
+  "/absolute/path/Pictures/Screenshots",
+]
+patterns = ["Screenshot*", "Screen Shot*", "screenshot*", "screen-shot*", "ScreenShot*"]
+```
+
+This configuration monitors only the listed folders, not their subdirectories
+or the entire computer. Add other exact save directories as needed. Matching
+uses the capture's original filename: a custom name such as `notes.png` will
+not be recognized, while a downloaded image named `Screenshot-example.png`
+will match. There is no reliable universal screenshot marker in image files.
+The default example still requires an explicit screenshot folder; broad folder
+coverage is an opt-in choice, never automatic.
+
 ## Ollama and OCR
 
 Download and install [Ollama for your OS](https://ollama.com/download), following
