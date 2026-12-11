@@ -53,3 +53,11 @@ run records the source commit used for the build.
 Windows and macOS downloads are currently unsigned. Signing and notarization
 require the maintainer's own certificates. The build does not disable or bypass
 operating-system security checks.
+
+## v0.3.0 live check
+
+On Linux, the running service renamed generated house images saved as JPEG,
+completed from a browser-style temporary WebP download, and moved in as GIF.
+The names described the house, the original bytes and extensions were preserved,
+and no image was renamed again. Test images were removed afterward. Existing
+personal images were not used for the check.
