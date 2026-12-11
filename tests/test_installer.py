@@ -72,6 +72,9 @@ def test_unsafe_zip_rejected(tmp_path, name):
     archive = tmp_path / "bad.zip"
     with zipfile.ZipFile(archive, "w") as bundle:
         bundle.writestr(name, "bad")
+    # Windows ZipInfo normalizes separators while writing; craft the raw header too.
+    if "\\" in name:
+        archive.write_bytes(archive.read_bytes().replace(name.replace("\\", "/").encode(), name.encode()))
     with pytest.raises(ValueError):
         setup.extract_archive(archive, tmp_path / "out")
 

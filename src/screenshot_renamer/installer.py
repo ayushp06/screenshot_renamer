@@ -166,7 +166,7 @@ def extract_archive(archive, target):
                 path = PurePosixPath(member.filename)
                 total += member.file_size
                 if (path.is_absolute() or ".." in path.parts or "\\" in member.filename
-                        or ":" in member.filename or total > 32 * 1024**3
+                        or "\\" in member.orig_filename or ":" in member.filename or total > 32 * 1024**3
                         or stat.S_ISLNK(member.external_attr >> 16)):
                     raise ValueError("Unsafe path in the Ollama archive.")
             bundle.extractall(target)
