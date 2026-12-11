@@ -1,13 +1,16 @@
 # Screenshot Renamer
 
-Keep taking screenshots the way you always do. Screenshot Renamer gives each new
-capture a name based on what it shows.
+Save an image and get a useful filename. Screenshot Renamer names new photos,
+downloads and screenshots based on what they show. Keep using your normal
+screenshot shortcut and your usual browser.
 
 For example:
 
-`Screenshot From 2026-12-10 14-32-01.png` → `2026-12-10_matlab-index-out-of-bounds.png`
+`download-18372.jpg` → `2026-12-11_sunset-over-snowy-mountains.jpg`
 
-It runs on your computer. Your screenshots are not sent to a cloud service.
+It still names screenshots too: `2026-12-11_matlab-index-out-of-bounds.png`.
+
+It runs on your computer. Your images are not sent to a cloud service.
 
 ## Download
 
@@ -37,7 +40,7 @@ recommended**. A supported graphics card makes naming faster.
    On Linux, open the file's Properties and allow it to run as a program first.
 2. **Check the folder list.** Setup suggests Pictures, Desktop, Downloads,
    Documents and the usual Screenshots folder. You can remove folders or add
-   the exact folder used by your screenshot app.
+   the exact folder where you save images.
 3. **Click Install / repair.** Leave the window open while setup downloads Ollama
    and the vision model. The first setup downloads several gigabytes and may
    take a few minutes.
@@ -56,18 +59,28 @@ Setup cannot grant those permissions for you.
 
 ## Try it
 
-Take a screenshot with your normal shortcut and save it in one of the listed
-folders. After a short wait, its name should change.
+Download a photo or take a screenshot and save it in one of the listed folders.
+After a short wait, its name should change. The original filename does not
+matter: `photo.jpg`, `IMG_1234.png` and `download.webp` are all picked up.
 
-Only **new images with screenshot-style names**, such as `Screenshot…` or
-`Screen Shot…`, are renamed. Existing images are left alone. Images saved with
-custom names, such as `notes.png`, and screenshots kept only on the clipboard
-are not picked up.
+Supported files: **PNG, JPEG (including JFIF), WebP, GIF, AVIF, BMP, TIFF and ICO**.
+AVIF support can vary by platform. SVG and HEIC files are not supported and are
+left alone.
 
-Only the listed folders are watched. Their subfolders and the rest of the
-computer are not included. If you save captures somewhere else, open setup
-again and add that exact folder. A downloaded image with a screenshot-style
-name can also be picked up.
+Only new files saved or moved into the listed folders are renamed. Existing
+images, files in unlisted subfolders, and images kept only on the clipboard
+are left alone. Incomplete browser downloads are ignored until they finish and
+receive their final image extension.
+
+Only the listed folders are watched. If you save images somewhere else, open
+setup again and add that exact folder.
+
+### Updating from a screenshot-only version
+
+Download the new installer and click **Install / repair**. It removes the old
+installer's screenshot-only restriction, so newly saved photos and downloads
+work too. Filename filters you added yourself are kept; see the
+[advanced guide](docs/advanced.md) if you want to remove those.
 
 ## Change folders, update, or stop it
 
@@ -76,20 +89,23 @@ Open the installer again.
 - Change the folder list and click **Install / repair** to save it.
 - Download and run a newer release to update the app.
 - Click **Stop background startup** to stop the app and prevent it from starting
-  again. Your screenshots, settings and downloaded model are kept.
+  again. Your images, settings and downloaded model are kept.
 
 The app doesn't run while the computer is asleep or turned off. It resumes
 when the computer is awake and the startup job is running.
 
 ## What happens to my images?
 
+For animations and multi-page images, naming uses the first frame or page.
+The complete original file is kept.
+
 The original image stays in the same folder. Only its filename changes; its
 image bytes are preserved. If a name is already taken, the app adds `-2`,
 `-3`, and so on. If naming fails, the original is kept.
 
 The app uses a smaller copy of the image for naming. Model memory is released
-after each capture, so it does not keep several gigabytes of GPU memory occupied
-while idle. Loading the model again adds a short delay to the next capture.
+after each image, so it does not keep several gigabytes of GPU memory occupied
+while idle. Loading the model again adds a short delay to the next image.
 Computers without a supported GPU can take considerably longer.
 
 ## If something goes wrong
@@ -97,8 +113,8 @@ Computers without a supported GPU can take considerably longer.
 Run setup again and click **Install / repair**. Check that you have enough free
 space and an internet connection for the initial downloads.
 
-If screenshots are not being renamed, check the folder list and the capture's
-original filename. On macOS, also check the app's folder access in System Settings.
+If images are not being renamed, check the folder list and supported file types.
+If you added filename filters, those still apply. On macOS, also check the app's folder access in System Settings.
 
 Settings and logs are stored here:
 

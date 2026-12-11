@@ -43,7 +43,7 @@ the installer does not replace graphics drivers.
 ## Publish a release
 
 Update the version in `pyproject.toml` and the notes in `RELEASE_NOTES.md`.
-Commit the changes, create a version tag such as `v0.2.1`, and push it.
+Commit the changes, create a version tag such as `v0.3.0`, and push it.
 GitHub Actions builds and tests all six downloads plus a Python wheel and source
 package. It publishes the release only if every build passes.
 

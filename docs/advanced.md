@@ -47,9 +47,10 @@ All commands require `--config` **before** the subcommand.
 
 ## Confirm the screenshot folder first
 
-Do not point this at your entire home or Pictures directory. Save a test capture,
-locate it in your file manager, and configure its exact parent folder. The app
-never chooses a folder automatically and does not watch subdirectories.
+Choose the exact folders whose new images you want renamed. Avoid watching
+your whole home directory. Pictures and Downloads can be selected explicitly,
+but all new supported images in those folders will then be renamed. The CLI
+does not choose folders automatically or watch subdirectories.
 
 - **Linux:** use your desktop's screenshot UI/preferences to inspect its save
   location. GNOME, KDE, custom shortcuts and tools such as Flameshot can differ.
@@ -82,16 +83,24 @@ directories = [
   "/absolute/path/Documents",
   "/absolute/path/Pictures/Screenshots",
 ]
-patterns = ["Screenshot*", "Screen Shot*", "screenshot*", "screen-shot*", "ScreenShot*"]
+patterns = []
 ```
 
 This configuration monitors only the listed folders, not their subdirectories
-or the entire computer. Add other exact save directories as needed. Matching
-uses the capture's original filename: a custom name such as `notes.png` will
-not be recognized, while a downloaded image named `Screenshot-example.png`
-will match. There is no reliable universal screenshot marker in image files.
-The default example still requires an explicit screenshot folder; broad folder
-coverage is an opt-in choice, never automatic.
+or the entire computer. All new supported images are accepted, regardless of
+filename. Add other exact save directories as needed.
+
+To restrict naming, set optional basename globs, for example
+`patterns = ["Screenshot*.png"]` for screenshots or
+`patterns = ["photo-*.jpg"]` for selected photos. Set `patterns = []` to accept
+all supported filenames. Installer upgrades remove the old installer's exact
+screenshot-only preset while preserving other custom filters.
+
+Supported extensions are `.png`, `.jpg`, `.jpeg`, `.jpe`, `.jfif`, `.webp`,
+`.gif`, `.avif`, `.bmp`, `.tif`, `.tiff` and `.ico`. AVIF needs a Pillow build
+with its AVIF codec. Unsupported formats, including SVG and HEIC, stay unchanged.
+Only a decoded preview is rotated according to EXIF orientation and resized;
+the original file, metadata and any animation frames remain byte-identical.
 
 ## Ollama and OCR
 
@@ -324,7 +333,7 @@ verified Gemma model. This is a configuration choice, not an automatic fallback.
 
 The Linux systemd user services were also verified live in the five opted-in
 common save folders above: one generated image in each folder was renamed with
-identical bytes, while an ordinary image basename was ignored. Synthetic test
+identical bytes, while an ordinary image basename was ignored in the earlier screenshot-only version. Synthetic test
 images were removed afterward. Both services were active and enabled, with user
 lingering enabled for boot startup and operation after logout. A real reboot
 was not performed.
