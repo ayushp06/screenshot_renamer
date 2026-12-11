@@ -1,0 +1,20 @@
+# No default watched folder. Replace with your confirmed screenshot-only folder.
+directories = ["/absolute/path/to/Screenshots"]
+# Optional basename glob filters; [] accepts all supported image names.
+patterns = ["Screenshot*.png", "Screen Shot*.png"]
+provider = "ollama"
+model = "llama3.2-vision:11b"
+endpoint = "http://127.0.0.1:11434"
+ocr = false
+max_dimension = 1280
+queue_size = 64
+settle_seconds = 1.0
+file_timeout = 30.0
+request_timeout = 120.0
+
+# Optional OpenAI-compatible cloud API: explicitly change all of these.
+# provider = "openai"
+# endpoint = "https://api.openai.com/v1"
+# model = "YOUR_VISION_MODEL"
+# cloud_opt_in = true
+# api_key_env = "OPENAI_API_KEY"
