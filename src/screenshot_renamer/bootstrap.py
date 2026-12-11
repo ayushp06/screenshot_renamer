@@ -7,6 +7,9 @@ def main():
     if not sys.argv[1:] or sys.argv[1:] == ["setup"]:
         from .installer import gui
         return gui()
+    if sys.argv[1:] == ["--self-test-gui"]:
+        from .installer import gui
+        return gui(test=True)
     if sys.argv[1:] == ["--serve-ollama"]:
         from .installer import serve
         return serve()

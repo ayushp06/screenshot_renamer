@@ -214,6 +214,8 @@ def child_env(root):
 
 
 def command(args, **kwargs):
+    if sys.platform == "win32":
+        kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return subprocess.run([str(a) for a in args], check=True, capture_output=True,
                           text=True, **kwargs)
 
@@ -396,7 +398,7 @@ def install(folders, report=print):
     report("Setup is complete. Use your usual screenshot shortcut.")
 
 
-def gui():
+def gui(test=False):
     import tkinter as tk
     from tkinter import messagebox
     from tkinter.scrolledtext import ScrolledText
@@ -435,11 +437,13 @@ def gui():
         nonlocal busy
         if busy:
             return
-        try:
-            selected = validate_folders([s.strip() for s in folders.get("1.0", "end").splitlines() if s.strip()])
-        except ValueError as error:
-            messagebox.showerror("Choose folders", str(error))
-            return
+        selected = []
+        if action == "install":
+            try:
+                selected = validate_folders([s.strip() for s in folders.get("1.0", "end").splitlines() if s.strip()])
+            except ValueError as error:
+                messagebox.showerror("Choose folders", str(error))
+                return
         busy = True
         install_button.configure(state="disabled")
         stop_button.configure(state="disabled")
@@ -489,5 +493,7 @@ def gui():
             window.destroy()
     window.protocol("WM_DELETE_WINDOW", close)
     poll()
+    if test:
+        window.after(500, window.destroy)
     window.mainloop()
     return 0

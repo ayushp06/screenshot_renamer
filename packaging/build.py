@@ -46,4 +46,8 @@ else:
     shutil.copy2(binary, output)
 subprocess.run([str(binary), "--self-test"], check=True, timeout=45)
 subprocess.run([str(binary), "--help"], check=True, timeout=15)
+gui = [str(binary), "--self-test-gui"]
+if sys.platform == "linux" and not __import__("os").environ.get("DISPLAY"):
+    gui = ["xvfb-run", "-a", *gui]
+subprocess.run(gui, check=True, timeout=30)
 print(f"Built and checked {output.name} ({output.stat().st_size / 1024**2:.1f} MiB)")
