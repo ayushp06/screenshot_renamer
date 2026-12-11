@@ -169,7 +169,7 @@ def test_install_checks_vision_before_enabling_watcher(tmp_path, monkeypatch, vi
     monkeypatch.setattr(setup, "stop_startup", lambda role: calls.append("stop-" + role))
     monkeypatch.setattr(setup, "install_startup", lambda root, role, report: calls.append("start-" + role))
     monkeypatch.setattr(setup, "request_json", lambda *a, **kw: {"version": "fake"})
-    monkeypatch.setattr(setup, "pull_model", lambda report: calls.append("model"))
+    monkeypatch.setattr(setup, "pull_model", lambda report, model: calls.append("model"))
     monkeypatch.setattr(setup, "wait_for_watcher", lambda *a: calls.append("watcher-ready"))
     def verify(root):
         calls.append("vision")
@@ -222,3 +222,13 @@ def test_watcher_readiness_requires_a_new_log_entry(tmp_path):
     with log.open("ab") as file:
         file.write(b"INFO: Watching configured folders\n")
     setup.wait_for_watcher(tmp_path, offset, timeout=0.01)
+
+
+def test_model_download_uses_saved_model(monkeypatch):
+    requests = []
+    def response(request, **kwargs):
+        requests.append(json.loads(request.data))
+        return BytesIO(b'{"status":"success"}\n')
+    monkeypatch.setattr(setup, "urlopen", response)
+    setup.pull_model(lambda message: None, "my-local-vision-model")
+    assert requests == [{"model": "my-local-vision-model", "stream": True}]

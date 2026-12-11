@@ -34,3 +34,5 @@ Original image bytes are preserved. No cloud provider is enabled by setup.
 [Gemma terms](https://ai.google.dev/gemma/terms)
 
 SHA256SUMS.txt contains the download checksums.
+
+Repair also downloads the model named in your saved settings if you changed it.

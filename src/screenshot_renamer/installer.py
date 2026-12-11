@@ -327,10 +327,10 @@ def serve():
                                stdin=subprocess.DEVNULL, stdout=log, stderr=log, **options)
 
 
-def pull_model(report):
+def pull_model(report, model):
     from urllib.request import Request
     request = Request(ENDPOINT + "/api/pull",
-                      data=json.dumps({"model": MODEL, "stream": True}).encode(),
+                      data=json.dumps({"model": model, "stream": True}).encode(),
                       headers={"Content-Type": "application/json"})
     with urlopen(request, timeout=120) as response:
         last = ""
@@ -410,7 +410,7 @@ def install(folders, report=print):
     else:
         raise RuntimeError("Ollama did not start. Check the app's logs and try setup again.")
     report("Downloading the vision model. This may take several minutes...")
-    pull_model(report)
+    pull_model(report, load(root / "config.toml").model)
     report("Checking image naming with a generated test image...")
     verify_vision(root)
     report("Enabling automatic screenshot renaming...")
@@ -481,9 +481,12 @@ def gui(test=False):
             except Exception as error:
                 import traceback
                 logs = app_dir() / "logs"
-                logs.mkdir(parents=True, exist_ok=True)
-                with (logs / "setup.log").open("a", encoding="utf-8") as log:
-                    traceback.print_exc(file=log)
+                try:
+                    logs.mkdir(parents=True, exist_ok=True)
+                    with (logs / "setup.log").open("a", encoding="utf-8") as log:
+                        traceback.print_exc(file=log)
+                except OSError:
+                    pass
                 # Do not put provider responses or subprocess arguments in the setup window.
                 events.put(f"Setup could not finish ({type(error).__name__}). Check disk space, internet access and app logs, then retry.")
             finally:
