@@ -68,7 +68,7 @@ class Watcher(FileSystemEventHandler):
             path, observed = item
             try:
                 target = process(path, self.config, self.provider, observed, self.dry_run, self._suppress)
-                log.info("Preview ready" if self.dry_run else "Screenshot renamed")
+                log.info("Preview ready" if self.dry_run else "Image renamed")
                 # Preview is deliberately printed, never included in background logs.
                 if self.dry_run:
                     print(target.name, flush=True)
@@ -76,7 +76,7 @@ class Watcher(FileSystemEventHandler):
                     if target.exists() and not self.dry_run:
                         self.seen[target] = fingerprint(target)
             except Exception as error:
-                log.error("Screenshot left unchanged or recovery link retained (%s)", type(error).__name__)
+                log.error("Image left unchanged or recovery link retained (%s)", type(error).__name__)
             finally:
                 with self.lock:
                     try:
@@ -91,7 +91,7 @@ class Watcher(FileSystemEventHandler):
 
     def start(self):
         if not self.config.directories:
-            raise ValueError("configure at least one explicit screenshot directory")
+            raise ValueError("configure at least one explicit image directory")
         for directory in self.config.directories:
             if not directory.is_dir():
                 raise ValueError("configured directory is missing")

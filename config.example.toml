@@ -1,7 +1,7 @@
-# No default watched folder. Replace with your confirmed screenshot-only folder.
+# No default watched folder. Replace with your chosen image save folder.
 directories = ["/absolute/path/to/Screenshots"]
 # Optional basename glob filters; [] accepts all supported image names.
-patterns = ["Screenshot*.png", "Screen Shot*.png"]
+patterns = []
 provider = "ollama"
 model = "gemma3:4b"
 endpoint = "http://127.0.0.1:11434"

@@ -342,3 +342,84 @@ def test_watch_sigterm_is_graceful(tmp_path):
         if child.poll() is None:
             child.kill()
             child.wait()
+
+
+@pytest.mark.parametrize("extension,format", [
+    (".png", "PNG"), (".jpg", "JPEG"), (".jpeg", "JPEG"), (".jpe", "JPEG"),
+    (".jfif", "JPEG"), (".webp", "WEBP"), (".gif", "GIF"), (".avif", "AVIF"),
+    (".bmp", "BMP"), (".tif", "TIFF"), (".tiff", "TIFF"), (".ico", "ICO"),
+])
+def test_image_formats_preserve_original_bytes(tmp_path, config, extension, format):
+    from PIL import features
+    if format == "AVIF" and not features.check("avif"):
+        pytest.skip("This Pillow build has no AVIF codec")
+    source = tmp_path / ("download-18273" + extension)
+    Image.new("RGB", (32, 32), "red").save(source, format=format)
+    raw = source.read_bytes()
+    result = process(source, config, Fake("red-square"), dry_run=False)
+    assert result.suffix == extension
+    assert result.read_bytes() == raw
+    assert not source.exists()
+
+
+def test_animated_gif_preserves_all_frames(tmp_path, config):
+    source = tmp_path / "animation.gif"
+    frames = [Image.new("RGB", (32, 32), color) for color in ("red", "blue")]
+    frames[0].save(source, save_all=True, append_images=frames[1:], duration=100, loop=0)
+    raw = source.read_bytes()
+    result = process(source, config, Fake("red-square-animation"), dry_run=False)
+    assert result.read_bytes() == raw
+    with Image.open(result) as image:
+        assert image.n_frames == 2
+
+
+def test_photo_orientation_changes_only_the_preview(tmp_path, config):
+    source = tmp_path / "IMG_1245.jpg"
+    image = Image.new("RGB", (40, 20), "green")
+    exif = Image.Exif()
+    exif[274] = 6
+    image.save(source, exif=exif)
+    raw = source.read_bytes()
+    class Oriented(Fake):
+        def propose(self, data, text):
+            with Image.open(BytesIO(data)) as preview:
+                assert preview.size == (20, 40)
+            return "portrait-photo"
+    result = process(source, config, Oriented(), dry_run=False)
+    assert result.read_bytes() == raw
+
+
+@pytest.mark.parametrize("delivery", ["save", "finish-download", "move-in"])
+def test_generic_image_names_are_renamed_once(tmp_path, config, delivery):
+    outside = tmp_path.parent / (tmp_path.name + "-outside.jpg")
+    if delivery == "move-in":
+        Image.new("RGB", (32, 32), "green").save(outside)
+    old = tmp_path / "existing-photo.jpg"
+    Image.new("RGB", (32, 32), "red").save(old)
+    fake = Fake("green-square")
+    watcher = Watcher(config, fake).start()
+    try:
+        source = tmp_path / "download-17295.jpg"
+        if delivery == "save":
+            Image.new("RGB", (32, 32), "green").save(source)
+        elif delivery == "finish-download":
+            partial = tmp_path / "download-17295.jpg.crdownload"
+            Image.new("RGB", (32, 32), "green").save(partial, format="JPEG")
+            raw = partial.read_bytes()
+            time.sleep(0.2)
+            assert fake.calls == 0
+            partial.rename(source)
+        else:
+            outside.rename(source)
+        raw = source.read_bytes()
+        wait_until(lambda: not source.exists())
+        watcher.queue.join()
+        time.sleep(0.3)
+        results = [path for path in tmp_path.glob("*.jpg") if path != old]
+        assert len(results) == 1
+        assert results[0].read_bytes() == raw
+        assert fake.calls == 1
+        assert old.exists()
+    finally:
+        watcher.close()
+        outside.unlink(missing_ok=True)

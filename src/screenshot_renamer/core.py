@@ -10,10 +10,11 @@ import subprocess
 import time
 import unicodedata
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 log = logging.getLogger(__name__)
-EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+EXTENSIONS = {".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".webp",
+              ".gif", ".avif", ".bmp", ".tif", ".tiff", ".ico"}
 RESERVED = {"con", "prn", "aux", "nul", "clock$",
             *(f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(1, 10))}
 
@@ -54,6 +55,7 @@ def read_stable(path, config):
             elif time.monotonic() - unchanged_since >= config.settle_seconds:
                 with Image.open(path) as image:
                     image.load()
+                    ImageOps.exif_transpose(image, in_place=True)
                     image.thumbnail((config.max_dimension, config.max_dimension))
                     copy = image.convert("RGB")
                 if fingerprint(path) == before:

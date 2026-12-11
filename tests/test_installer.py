@@ -55,7 +55,7 @@ def test_config_repair_keeps_custom_settings(tmp_path):
     assert config.ocr is True
     assert config.request_timeout == 240
     assert config.endpoint == setup.ENDPOINT
-    assert config.patterns == setup.PATTERNS
+    assert config.patterns == []
 
 
 def test_foreign_config_is_preserved(tmp_path):
@@ -232,3 +232,17 @@ def test_model_download_uses_saved_model(monkeypatch):
     monkeypatch.setattr(setup, "urlopen", response)
     setup.pull_model(lambda message: None, "my-local-vision-model")
     assert requests == [{"model": "my-local-vision-model", "stream": True}]
+
+
+@pytest.mark.parametrize("patterns,expected", [
+    (setup.LEGACY_SCREENSHOT_PATTERNS, []),
+    (["photo-*.jpg"], ["photo-*.jpg"]),
+    ([], []),
+])
+def test_upgrade_removes_only_the_old_installer_filter(tmp_path, patterns, expected):
+    setup.write_config(tmp_path, [tmp_path])
+    path = tmp_path / "config.toml"
+    content = path.read_text().replace("patterns = []", "patterns = " + json.dumps(patterns))
+    path.write_text(content)
+    setup.write_config(tmp_path, [tmp_path])
+    assert load(path).patterns == expected

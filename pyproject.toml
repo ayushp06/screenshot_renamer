@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "screenshot-renamer"
-version = "0.2.1"
-description = "Rename newly saved screenshots with a local vision model"
+version = "0.3.0"
+description = "Rename newly saved images and screenshots with a local vision model"
 requires-python = ">=3.11"
-dependencies = ["watchdog>=4", "Pillow>=10.1"]
+dependencies = ["watchdog>=4", "Pillow>=11.3"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "certifi>=2025.1.31"]

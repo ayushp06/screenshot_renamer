@@ -25,7 +25,7 @@ from .core import sanitize
 OLLAMA_VERSION = "0.40.21"
 MODEL = "gemma3:4b"
 ENDPOINT = "http://127.0.0.1:11435"
-PATTERNS = ["Screenshot*", "Screen Shot*", "screenshot*", "screen-shot*", "ScreenShot*"]
+LEGACY_SCREENSHOT_PATTERNS = ["Screenshot*", "Screen Shot*", "screenshot*", "screen-shot*", "ScreenShot*"]
 ASSETS = {
     "ollama-linux-amd64.tar.zst": "cd138f8e33433ad7d5c227859e7dc04f6333e69fb1ad1729da5d972602064d7b",
     "ollama-linux-arm64.tar.zst": "3c1ea88ea926ff2996ded5d2062a4fca3cccde198b2b3997603b10d121a8be67",
@@ -103,7 +103,7 @@ def common_folders():
 
 def validate_folders(folders):
     if not folders:
-        raise ValueError("Choose at least one screenshot save folder.")
+        raise ValueError("Choose at least one image save folder.")
     result = []
     for value in folders:
         path = Path(value).expanduser()
@@ -124,8 +124,10 @@ def write_config(root, folders):
             raise ValueError("Existing settings use a different provider. They have been left unchanged.")
         data = dataclasses.asdict(config)
         data.pop("directories")
+        if config.patterns == LEGACY_SCREENSHOT_PATTERNS:
+            data["patterns"] = []
     else:
-        data = {"patterns": PATTERNS, "provider": "ollama", "model": MODEL,
+        data = {"patterns": [], "provider": "ollama", "model": MODEL,
                 "endpoint": ENDPOINT, "ocr": False}
     data = {"directories": [str(p) for p in folders], **data}
     temporary = path.with_suffix(".toml.new")
@@ -430,7 +432,7 @@ def gui(test=False):
     window.geometry("720x620")
     window.minsize(640, 520)
     tk.Label(window, text="Set up Screenshot Renamer", font=("", 18, "bold")).pack(pady=(16, 8))
-    tk.Label(window, text="Keep your normal screenshot shortcut. Names are generated on your computer.\n"
+    tk.Label(window, text="Name photos, downloads and screenshots on your computer.\n"
              "Setup downloads Ollama and a 3.4 GB vision model, then enables startup.\n"
              "Allow about 12 GB of free space. No Python or API key is needed.",
              justify="left", wraplength=680).pack(padx=20, anchor="w")
@@ -443,8 +445,8 @@ def gui(test=False):
         folders.insert("1.0", "\n".join(str(p) for p in defaults))
     except Exception:
         messagebox.showerror("Settings need attention", "Existing settings could not be read. They will not be overwritten.")
-    tk.Label(window, text="Only new images with screenshot-style names are renamed. Subfolders are not included.\n"
-             "Custom filenames and clipboard-only captures are left alone.\n"
+    tk.Label(window, text="New supported images are renamed, whatever their original filename.\n"
+             "Subfolders and clipboard-only images are not included. Custom saved filters still apply.\n"
              "Downloads are subject to the Ollama and Gemma terms (linked in the release notes).",
              justify="left", wraplength=680).pack(padx=20, pady=10, anchor="w")
     output = ScrolledText(window, height=8, state="disabled", wrap="word")
