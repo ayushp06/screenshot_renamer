@@ -322,6 +322,19 @@ The earlier `llama3.2-vision:11b` example failed to load on this Ollama release
 with `unknown model architecture: mllama`; the default and examples now use the
 verified Gemma model. This is a configuration choice, not an automatic fallback.
 
+The Linux systemd user services were also verified live in the five opted-in
+common save folders above: one generated image in each folder was renamed with
+identical bytes, while an ordinary image basename was ignored. Synthetic test
+images were removed afterward. Both services were active and enabled, with user
+lingering enabled for boot startup and operation after logout. A real reboot
+was not performed.
+
+With the model unloaded, the Ollama and watcher processes used approximately
+79 MiB of resident RAM combined and accumulated no CPU ticks in a five-second
+idle sample. Inference temporarily uses GPU memory; model unloading was verified
+through Ollama's API. These are observations on the test laptop, not guarantees
+for other systems or workloads.
+
 ## Tests
 
 ```sh
