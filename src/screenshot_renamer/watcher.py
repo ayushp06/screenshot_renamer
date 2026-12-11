@@ -95,6 +95,10 @@ class Watcher(FileSystemEventHandler):
             if not directory.is_dir():
                 raise ValueError("configured directory is missing")
             self.observer.schedule(self, str(directory), recursive=False)
+        # FSEvents otherwise replays captures saved before the watcher started.
+        for emitter in self.observer.emitters:
+            if hasattr(emitter, "suppress_history"):
+                emitter.suppress_history = True
         self.observer.start()
         self.worker.start()
         return self

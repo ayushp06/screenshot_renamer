@@ -293,3 +293,22 @@ def test_symlink_rejected(tmp_path, config):
     with pytest.raises(ValueError):
         process(link, config, Fake(), dry_run=False)
     assert source.exists()
+
+
+def test_native_history_suppression(config):
+    from types import SimpleNamespace
+    watcher = Watcher(config, Fake())
+    emitter = SimpleNamespace(suppress_history=False)
+    class ObserverStub:
+        emitters = {emitter} if False else [emitter]
+        def schedule(self, *args, **kwargs):
+            pass
+        def start(self):
+            assert emitter.suppress_history is True
+        def stop(self):
+            pass
+        def join(self):
+            pass
+    watcher.observer = ObserverStub()
+    watcher.start()
+    watcher.close()
