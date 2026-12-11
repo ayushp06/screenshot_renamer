@@ -130,7 +130,7 @@ def write_config(root, folders):
     data = {"directories": [str(p) for p in folders], **data}
     temporary = path.with_suffix(".toml.new")
     with temporary.open("w", encoding="utf-8") as file:
-        file.write("\n".join(f"{key} = {json.dumps(value)}" for key, value in data.items()) + "\n")
+        file.write("\n".join(f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in data.items()) + "\n")
     temporary.chmod(0o600)
     temporary.replace(path)
 
@@ -206,6 +206,13 @@ def install_runtime(root, report):
 
 def child_env(root):
     env = os.environ.copy()
+    # Native Ollama must use its own libraries, not the frozen app's library path.
+    for name in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        original = env.get(name + "_ORIG")
+        if original is None:
+            env.pop(name, None)
+        else:
+            env[name] = original
     env.update(OLLAMA_HOST="127.0.0.1:11435", OLLAMA_NO_CLOUD="1",
                OLLAMA_CONTEXT_LENGTH="4096", OLLAMA_KEEP_ALIVE="0",
                OLLAMA_NUM_PARALLEL="1", OLLAMA_MAX_LOADED_MODELS="1",
@@ -229,7 +236,7 @@ def unit_text(args, after="network.target"):
     # systemd specifiers and environment expansion are independent of shell quoting.
     if any("\n" in a or "\r" in a for a in args):
         raise ValueError("Newlines are not allowed in startup paths.")
-    quoted = " ".join(json.dumps(a).replace("%", "%%").replace("$", "$$") for a in args)
+    quoted = " ".join(json.dumps(a, ensure_ascii=False).replace("%", "%%").replace("$", "$$") for a in args)
     return (f"[Unit]\nDescription=Screenshot Renamer\nAfter={after}\n"
             f"[Service]\nType=simple\nExecStart={quoted}\n"
             "Restart=on-failure\nRestartSec=5\nTimeoutStopSec=190\nNice=10\nUMask=0077\n"
@@ -313,6 +320,9 @@ def serve():
     (root / "logs").mkdir(parents=True, exist_ok=True)
     with (root / "logs/ollama.log").open("ab") as log:
         options = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+        if sys.platform == "win32" and getattr(sys, "frozen", False):
+            import ctypes
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
         return subprocess.call([str(runtime_executable(root)), "serve"], env=child_env(root),
                                stdin=subprocess.DEVNULL, stdout=log, stderr=log, **options)
 
@@ -345,6 +355,16 @@ def verify_vision(root):
     data = BytesIO()
     image.save(data, format="PNG")
     sanitize(HTTPVision(load(root / "config.toml")).propose(data.getvalue(), ""))
+
+
+def wait_for_watcher(root, offset, timeout=60):
+    log = root / "logs/watcher.log"
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if log.exists() and b"Watching configured folders" in log.read_bytes()[offset:]:
+            return
+        time.sleep(0.2)
+    raise RuntimeError("The background app did not start. Check folder permissions and the app logs.")
 
 
 def install(folders, report=print):
@@ -394,7 +414,10 @@ def install(folders, report=print):
     report("Checking image naming with a generated test image...")
     verify_vision(root)
     report("Enabling automatic screenshot renaming...")
+    watcher_log = root / "logs/watcher.log"
+    offset = watcher_log.stat().st_size if watcher_log.exists() else 0
     install_startup(root, "watch", report)
+    wait_for_watcher(root, offset)
     report("Setup is complete. Use your usual screenshot shortcut.")
 
 

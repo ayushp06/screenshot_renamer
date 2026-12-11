@@ -17,7 +17,7 @@ def main():
         from .self_test import run
         return run()
     # Finder and windowed Windows builds have no terminal stream.
-    if sys.stderr is None:
+    if sys.stderr is None or (getattr(sys, "frozen", False) and "watch" in sys.argv[1:]):
         from .installer import app_dir
         folder = app_dir() / "logs"
         folder.mkdir(parents=True, exist_ok=True)

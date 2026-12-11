@@ -170,6 +170,7 @@ def test_install_checks_vision_before_enabling_watcher(tmp_path, monkeypatch, vi
     monkeypatch.setattr(setup, "install_startup", lambda root, role, report: calls.append("start-" + role))
     monkeypatch.setattr(setup, "request_json", lambda *a, **kw: {"version": "fake"})
     monkeypatch.setattr(setup, "pull_model", lambda report: calls.append("model"))
+    monkeypatch.setattr(setup, "wait_for_watcher", lambda *a: calls.append("watcher-ready"))
     def verify(root):
         calls.append("vision")
         if vision_fails:
@@ -181,7 +182,7 @@ def test_install_checks_vision_before_enabling_watcher(tmp_path, monkeypatch, vi
         assert "start-watch" not in calls
     else:
         setup.install([folder], lambda message: None)
-        assert calls.index("vision") < calls.index("start-watch")
+        assert calls.index("vision") < calls.index("start-watch") < calls.index("watcher-ready")
     assert setup.executable(root).read_bytes() == source.read_bytes()
     assert load(root / "config.toml").directories == [folder]
 
@@ -192,3 +193,32 @@ def test_server_environment_is_local_and_unloads_models(tmp_path):
     assert env["OLLAMA_HOST"] == "127.0.0.1:11435"
     assert env["OLLAMA_KEEP_ALIVE"] == "0"
     assert env["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+
+
+def test_config_supports_non_bmp_paths(tmp_path):
+    folder = tmp_path / "Screenshots-\U0001f680"
+    setup.write_config(tmp_path, [folder])
+    assert load(tmp_path / "config.toml").directories == [folder]
+
+
+def test_frozen_library_path_does_not_leak_to_ollama(tmp_path, monkeypatch):
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/temporary/bundle")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/system/libraries")
+    monkeypatch.setenv("DYLD_LIBRARY_PATH", "/temporary/bundle")
+    monkeypatch.delenv("DYLD_LIBRARY_PATH_ORIG", raising=False)
+    env = setup.child_env(tmp_path)
+    assert env["LD_LIBRARY_PATH"] == "/system/libraries"
+    assert "DYLD_LIBRARY_PATH" not in env
+
+
+def test_watcher_readiness_requires_a_new_log_entry(tmp_path):
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    log = logs / "watcher.log"
+    log.write_bytes(b"INFO: Watching configured folders\n")
+    offset = log.stat().st_size
+    with pytest.raises(RuntimeError):
+        setup.wait_for_watcher(tmp_path, offset, timeout=0.01)
+    with log.open("ab") as file:
+        file.write(b"INFO: Watching configured folders\n")
+    setup.wait_for_watcher(tmp_path, offset, timeout=0.01)
